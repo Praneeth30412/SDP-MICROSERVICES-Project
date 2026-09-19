@@ -1,0 +1,149 @@
+package soa.service;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.springframework.cloud.client.ServiceInstance;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+@Service
+public class GatewayService {
+
+    private final DiscoveryClient discoveryClient;
+
+    private final AtomicInteger current =
+            new AtomicInteger(0);
+
+    public GatewayService(
+            DiscoveryClient discoveryClient) {
+
+        this.discoveryClient = discoveryClient;
+    }
+
+    public ResponseEntity<?> forwardRequest(
+            HttpServletRequest request,
+            String body) {
+
+        String path = request.getRequestURI();
+
+        String serviceName;
+
+        // Identify service
+        if (path.startsWith("/auth")) {
+
+            serviceName = "authservice";
+
+        } else if (path.startsWith("/expenses")) {
+
+            serviceName = "expenseservice";
+
+        } else if (path.startsWith("/categories")) {
+
+            serviceName = "categoryservice";
+
+        } else if (path.startsWith("/reports")) {
+
+            serviceName = "reportservice";
+
+        } else {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body("Unknown service");
+        }
+
+        // Get service instances from Eureka
+        List<ServiceInstance> instances =
+                discoveryClient.getInstances(serviceName);
+
+        if (instances.isEmpty()) {
+
+            return ResponseEntity
+                    .status(503)
+                    .body(
+                        "Service unavailable: "
+                        + serviceName
+                    );
+        }
+
+        // Round-robin load balancing
+        int index =
+                Math.abs(
+                    current.getAndIncrement()
+                ) % instances.size();
+
+        ServiceInstance instance =
+                instances.get(index);
+
+        // Build target URL
+        String url =
+                instance.getUri().toString()
+                + path;
+
+        String queryString =
+                request.getQueryString();
+
+        if (queryString != null) {
+
+            url = url + "?" + queryString;
+        }
+
+        RestClient restClient =
+                RestClient.create();
+
+        HttpMethod method =
+                HttpMethod.valueOf(
+                    request.getMethod()
+                );
+
+        RestClient.RequestHeadersSpec<?> requestSpec;
+
+        // GET request
+        if (method == HttpMethod.GET) {
+
+            requestSpec =
+                    restClient
+                        .method(method)
+                        .uri(url);
+
+        } else {
+
+            // POST / PUT / DELETE
+            requestSpec =
+                    restClient
+                        .method(method)
+                        .uri(url)
+                        .body(
+                            body == null
+                                ? ""
+                                : body
+                        );
+        }
+
+        // Forward JWT
+        String authorization =
+                request.getHeader(
+                    "Authorization"
+                );
+
+        if (authorization != null) {
+
+            requestSpec =
+                    requestSpec.header(
+                        "Authorization",
+                        authorization
+                    );
+        }
+
+        // Return downstream response body
+        return requestSpec
+                .retrieve()
+                .toEntity(String.class);
+    }
+}

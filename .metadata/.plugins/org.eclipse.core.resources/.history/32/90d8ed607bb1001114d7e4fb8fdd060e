@@ -1,0 +1,14 @@
+spring.application.name=CategoryService
+server.port=8003
+
+eureka.client.service-url.defaultZone=http://localhost:9000/eureka/
+eureka.client.register-with-eureka=true
+eureka.client.fetch-registry=true
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/sdpdatabase
+spring.datasource.username=postgres
+spring.datasource.password=Prani@100
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true

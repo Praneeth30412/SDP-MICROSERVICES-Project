@@ -1,0 +1,151 @@
+package soa.controller;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import soa.model.Expense;
+import soa.service.ExpenseService;
+
+@RestController
+@RequestMapping("/expenses")
+public class ExpenseController {
+
+    private final ExpenseService expenseService;
+
+    public ExpenseController(ExpenseService expenseService) {
+        this.expenseService = expenseService;
+    }
+
+    // Create Expense
+    @PostMapping
+    public ResponseEntity<?> createExpense(
+            @RequestBody Expense expense) {
+
+        try {
+            return ResponseEntity.ok(
+                    expenseService.createExpense(expense)
+            );
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Get Expense by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getExpenseById(
+            @PathVariable Long id) {
+
+        try {
+            return ResponseEntity.ok(
+                    expenseService.getExpenseById(id)
+            );
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Get All Expenses
+    @GetMapping
+    public ResponseEntity<List<Expense>> getAllExpenses() {
+
+        return ResponseEntity.ok(
+                expenseService.getAllExpenses()
+        );
+    }
+
+    // Get Expenses by User
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<Expense>> getExpensesByUser(
+            @PathVariable Long userId) {
+
+        return ResponseEntity.ok(
+                expenseService.getExpensesByUser(userId)
+        );
+    }
+
+    // Get Expenses by User and Date
+    @GetMapping("/user/{userId}/date/{date}")
+    public ResponseEntity<List<Expense>> getExpensesByUserAndDate(
+            @PathVariable Long userId,
+            @PathVariable LocalDate date) {
+
+        return ResponseEntity.ok(
+                expenseService.getExpensesByUserAndDate(
+                        userId,
+                        date
+                )
+        );
+    }
+
+    // Get Expenses by User and Category
+    @GetMapping("/user/{userId}/category/{categoryId}")
+    public ResponseEntity<List<Expense>> getExpensesByUserAndCategory(
+            @PathVariable Long userId,
+            @PathVariable Long categoryId) {
+
+        return ResponseEntity.ok(
+                expenseService.getExpensesByUserAndCategory(
+                        userId,
+                        categoryId
+                )
+        );
+    }
+
+    // Update Expense
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateExpense(
+            @PathVariable Long id,
+            @RequestBody Expense expense) {
+
+        try {
+            return ResponseEntity.ok(
+                    expenseService.updateExpense(
+                            id,
+                            expense
+                    )
+            );
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Delete Expense
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteExpense(
+            @PathVariable Long id) {
+
+        try {
+
+            expenseService.deleteExpense(id);
+
+            return ResponseEntity.ok(
+                    Map.of(
+                        "message",
+                        "Expense deleted successfully"
+                    )
+            );
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+}

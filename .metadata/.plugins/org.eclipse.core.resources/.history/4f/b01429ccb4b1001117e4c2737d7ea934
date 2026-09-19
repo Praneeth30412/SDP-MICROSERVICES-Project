@@ -1,0 +1,107 @@
+package soa.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@Configuration
+public class SecurityConfig {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter) {
+
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http) throws Exception {
+
+        http
+            .csrf(csrf -> csrf.disable())
+
+            .sessionManagement(session ->
+                session.sessionCreationPolicy(
+                    SessionCreationPolicy.STATELESS
+                )
+            )
+
+            .authorizeHttpRequests(auth -> auth
+
+                // ADMIN + MANAGER + USER
+                // View expenses
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/expenses/user/**"
+                ).hasAnyRole(
+                    "ADMIN",
+                    "MANAGER",
+                    "USER"
+                )
+
+                // ADMIN only - view all expenses
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/expenses"
+                ).hasRole("ADMIN")
+
+                // ADMIN + MANAGER + USER
+                // Get individual expense
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/expenses/{id}"
+                ).hasAnyRole(
+                    "ADMIN",
+                    "MANAGER",
+                    "USER"
+                )
+
+                // USER + MANAGER + ADMIN
+                // Create expense
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/expenses"
+                ).hasAnyRole(
+                    "ADMIN",
+                    "MANAGER",
+                    "USER"
+                )
+
+                // Update expense
+                .requestMatchers(
+                    HttpMethod.PUT,
+                    "/expenses/{id}"
+                ).hasAnyRole(
+                    "ADMIN",
+                    "MANAGER",
+                    "USER"
+                )
+
+                // Delete expense
+                .requestMatchers(
+                    HttpMethod.DELETE,
+                    "/expenses/{id}"
+                ).hasAnyRole(
+                    "ADMIN",
+                    "MANAGER",
+                    "USER"
+                )
+
+                // Everything else requires authentication
+                .anyRequest().authenticated()
+            )
+
+            .addFilterBefore(
+                jwtAuthenticationFilter,
+                UsernamePasswordAuthenticationFilter.class
+            );
+
+        return http.build();
+    }
+}

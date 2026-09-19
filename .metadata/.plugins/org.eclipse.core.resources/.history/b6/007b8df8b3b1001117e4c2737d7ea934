@@ -1,0 +1,38 @@
+package soa.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import soa.service.GatewayService;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+@RestController
+@RequestMapping("/gateway")
+public class GatewayController {
+
+    private final GatewayService gatewayService;
+
+    public GatewayController(GatewayService gatewayService) {
+        this.gatewayService = gatewayService;
+    }
+
+    @RequestMapping(
+            value = "/**",
+            method = {
+                    RequestMethod.GET,
+                    RequestMethod.POST,
+                    RequestMethod.PUT,
+                    RequestMethod.DELETE
+            }
+    )
+    public ResponseEntity<?> forwardRequest(
+            HttpServletRequest request,
+            @RequestBody(required = false) String body) {
+
+        return gatewayService.forwardRequest(
+                request,
+                body
+        );
+    }
+}

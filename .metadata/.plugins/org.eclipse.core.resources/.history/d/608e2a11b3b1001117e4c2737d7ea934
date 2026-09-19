@@ -1,0 +1,150 @@
+package soa.service;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.time.YearMonth;
+import org.springframework.stereotype.Service;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import soa.client.ExpenseClient;
+import soa.model.Expense;
+import soa.model.Report;
+import soa.repo.ReportRepo;
+
+@Service
+public class ReportService {
+
+    private final ReportRepo reportRepo;
+    private final ExpenseClient expenseClient;
+
+    public ReportService(
+            ReportRepo reportRepo,
+            ExpenseClient expenseClient) {
+
+        this.reportRepo = reportRepo;
+        this.expenseClient = expenseClient;
+    }
+
+    // Generate total expense report
+    public Report generateReport(
+            Long userId,
+            String authorizationHeader) {
+
+        List<Expense> expenses =
+                expenseClient.getExpensesByUser(
+                        userId,
+                        authorizationHeader
+                );
+
+        double total = expenses.stream()
+                .mapToDouble(Expense::getAmount)
+                .sum();
+
+        Report report = new Report();
+
+        report.setUserId(userId);
+        report.setTotalExpense(total);
+        report.setGeneratedAt(LocalDateTime.now());
+
+        return reportRepo.save(report);
+    }
+
+    // Get saved reports of a user
+    public List<Report> getReportsByUser(Long userId) {
+
+        return reportRepo.findByUserId(userId);
+    }
+
+    // Get all reports
+    public List<Report> getAllReports() {
+
+        return reportRepo.findAll();
+    }
+
+    // Get report by ID
+    public Report getReportById(Long id) {
+
+        return reportRepo.findById(id)
+                .orElseThrow(() ->
+                    new RuntimeException(
+                        "Report not found"
+                    )
+                );
+    }
+
+    // Delete report
+    public void deleteReport(Long id) {
+
+        if (!reportRepo.existsById(id)) {
+
+            throw new RuntimeException(
+                    "Report not found"
+            );
+        }
+
+        reportRepo.deleteById(id);
+    }
+
+//Generate daily expense report
+public Report generateDailyReport(
+     Long userId,
+     LocalDate date,
+     String authorizationHeader) {
+
+ List<Expense> expenses =
+         expenseClient.getExpensesByUser(
+                 userId,
+                 authorizationHeader
+         );
+
+ double total = expenses.stream()
+         .filter(expense ->
+                 expense.getDate() != null &&
+                 expense.getDate().equals(date)
+         )
+         .mapToDouble(Expense::getAmount)
+         .sum();
+
+ Report report = new Report();
+
+ report.setUserId(userId);
+ report.setTotalExpense(total);
+ report.setGeneratedAt(LocalDateTime.now());
+
+ return reportRepo.save(report);
+}
+//Generate monthly expense report
+public Report generateMonthlyReport(
+     Long userId,
+     int year,
+     int month,
+     String authorizationHeader) {
+
+ List<Expense> expenses =
+         expenseClient.getExpensesByUser(
+                 userId,
+                 authorizationHeader
+         );
+
+ YearMonth yearMonth =
+         YearMonth.of(year, month);
+
+ double total = expenses.stream()
+         .filter(expense ->
+                 expense.getDate() != null &&
+                 YearMonth.from(expense.getDate())
+                         .equals(yearMonth)
+         )
+         .mapToDouble(Expense::getAmount)
+         .sum();
+
+ Report report = new Report();
+
+ report.setUserId(userId);
+ report.setTotalExpense(total);
+ report.setGeneratedAt(LocalDateTime.now());
+
+ return reportRepo.save(report);
+}
+}

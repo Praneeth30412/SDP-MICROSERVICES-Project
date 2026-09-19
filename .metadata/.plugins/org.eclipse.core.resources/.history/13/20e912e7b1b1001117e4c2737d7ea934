@@ -1,0 +1,66 @@
+package soa.service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import soa.model.Report;
+import soa.repo.ReportRepo;
+
+@Service
+public class ReportService {
+
+    private final ReportRepo reportRepo;
+
+    public ReportService(ReportRepo reportRepo) {
+        this.reportRepo = reportRepo;
+    }
+
+    // Save Report
+    public Report saveReport(
+            Long userId,
+            Double totalExpense) {
+
+        Report report = new Report();
+
+        report.setUserId(userId);
+        report.setTotalExpense(totalExpense);
+        report.setGeneratedAt(LocalDateTime.now());
+
+        return reportRepo.save(report);
+    }
+
+    // Get Reports by User
+    public List<Report> getReportsByUser(Long userId) {
+
+        return reportRepo.findByUserId(userId);
+    }
+
+    // Get All Reports
+    public List<Report> getAllReports() {
+
+        return reportRepo.findAll();
+    }
+
+    // Get Report by ID
+    public Report getReportById(Long id) {
+
+        return reportRepo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Report not found"));
+    }
+
+    // Delete Report
+    public void deleteReport(Long id) {
+
+        if (!reportRepo.existsById(id)) {
+
+            throw new RuntimeException(
+                    "Report not found");
+        }
+
+        reportRepo.deleteById(id);
+    }
+}

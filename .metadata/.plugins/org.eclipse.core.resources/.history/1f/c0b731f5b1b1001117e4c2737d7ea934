@@ -1,0 +1,115 @@
+package soa.controller;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import soa.model.Report;
+import soa.service.ReportService;
+
+@RestController
+@RequestMapping("/reports")
+public class ReportController {
+
+    private final ReportService reportService;
+
+    public ReportController(ReportService reportService) {
+        this.reportService = reportService;
+    }
+
+    // Get all reports
+    @GetMapping
+    public ResponseEntity<List<Report>> getAllReports() {
+
+        return ResponseEntity.ok(
+                reportService.getAllReports()
+        );
+    }
+
+    // Get reports by user
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<Report>> getReportsByUser(
+            @PathVariable Long userId) {
+
+        return ResponseEntity.ok(
+                reportService.getReportsByUser(userId)
+        );
+    }
+
+    // Get report by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getReportById(
+            @PathVariable Long id) {
+
+        try {
+
+            return ResponseEntity.ok(
+                    reportService.getReportById(id)
+            );
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of(
+                            "error",
+                            e.getMessage()
+                    ));
+        }
+    }
+
+    // Save report
+    @PostMapping
+    public ResponseEntity<?> saveReport(
+            @RequestParam Long userId,
+            @RequestParam Double totalExpense) {
+
+        try {
+
+            return ResponseEntity.ok(
+                    reportService.saveReport(
+                            userId,
+                            totalExpense
+                    )
+            );
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of(
+                            "error",
+                            e.getMessage()
+                    ));
+        }
+    }
+
+    // Delete report
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteReport(
+            @PathVariable Long id) {
+
+        try {
+
+            reportService.deleteReport(id);
+
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message",
+                            "Report deleted successfully"
+                    )
+            );
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of(
+                            "error",
+                            e.getMessage()
+                    ));
+        }
+    }
+}

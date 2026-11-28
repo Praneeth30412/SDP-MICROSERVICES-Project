@@ -51,7 +51,10 @@ public class GatewayService {
 
             serviceName = "reportservice";
 
-        } else {
+        } else if (path.startsWith("/forecast")) {
+
+            serviceName = "financialforecastservice"; 
+        }else {
 
             return ResponseEntity
                     .badRequest()

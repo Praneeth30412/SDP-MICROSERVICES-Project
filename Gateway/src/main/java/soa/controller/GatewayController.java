@@ -16,12 +16,13 @@ public class GatewayController {
     }
 
     @RequestMapping(
-            value = {
-                    "/auth/**",
-                    "/expenses/**",
-                    "/categories/**",
-                    "/reports/**"
-            },
+    		value = {
+    		        "/auth/**",
+    		        "/expenses/**",
+    		        "/categories/**",
+    		        "/reports/**",
+    		        "/forecast/**"
+    		},
             method = {
                     RequestMethod.GET,
                     RequestMethod.POST,

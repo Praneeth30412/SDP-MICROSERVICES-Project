@@ -1,5 +1,0 @@
-package soa.repo;
-
-public interface CategoryRepo {
-
-}
